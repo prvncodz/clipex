@@ -93,13 +93,13 @@ Clipex exports YouTube Shorts and Instagram Reels by default. Ask for TikTok if 
 
 | Platform | Example file |
 | --- | --- |
-| YouTube Shorts | `short_01_yt.mp4` |
-| TikTok | `short_01_tt.mp4` |
-| Instagram Reels | `short_01_ig.mp4` |
+| YouTube Shorts(default) | `short_01_yt.mp4` |
+| TikTok (need to specify) | `short_01_tt.mp4` |
+| Instagram Reels (default) | `short_01_ig.mp4` |
 
 The skill runs a validation pass that checks playback, dimensions, the audio track, codec, duration, and file size. It reports any failures with the output paths. See the [export script](scripts/export.sh) for the encoding settings.
 
-## Choose a transcription backend
+## Choose a transcription backend(optional)
 
 The skill prefers local OpenVINO for podcasts when the launcher is available. Other runs use faster-whisper, which can run on NVIDIA CUDA or CPU. The skill uses `small` for CPU-only interviews and podcasts with faster-whisper. The script defaults to `large-v3` for other runs. Ask for a specific model to override these defaults.
 

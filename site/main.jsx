@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import { Check, Clapperboard, Copy, Film, Gamepad2, Github, Mic, Terminal } from 'lucide-react'
 import { ClipDemo } from './ClipDemo'
+import { Samples } from './Samples'
 import { useCopy } from './useCopy'
 import mark from './mark.svg'
 import './styles.css'
@@ -57,6 +58,7 @@ function App() {
         <div className="container header-inner">
           <Brand />
           <nav aria-label="Main navigation">
+            <a href="#samples">Samples</a>
             <a href="#how-it-works">How it works</a>
             <a href="#modes">Modes</a>
           </nav>
@@ -74,6 +76,8 @@ function App() {
           </div>
           <ClipDemo />
         </section>
+
+        <Samples />
 
         <section className="workflow" id="how-it-works" aria-labelledby="workflow-title">
           <div className="container">
