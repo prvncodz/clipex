@@ -107,7 +107,7 @@ function App() {
               </article>
             ))}
           </div>
-          <p className="export-note">Exports for YouTube Shorts and Instagram Reels by default. Ask for TikTok when you need it.</p>
+          <p className="export-note">More Coming Soon!</p>
         </section>
       </main>
 

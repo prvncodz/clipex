@@ -49,14 +49,6 @@ bash setup.sh
 
 Start Claude Code and invoke `/shorts`.
 
-## Samples
-
-- [Foltyn GTA](samples/foltyn-gta.mp4)
-- [IShowSpeed GTA](samples/ishowspeed-gta.mp4)
-- [Jensen Huang](samples/jensen-huang.mp4)
-- [Theo Von and Sam Altman](samples/theo-von-sam-altman.mp4)
-- [Untitled](samples/untitled.mp4)
-
 ## Make clips
 
 Pass the path to a local video in your prompt. Add a clip count, timecodes, a caption style, a destination platform, or an output directory as needed.
