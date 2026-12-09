@@ -84,7 +84,6 @@ function App() {
             <a href="#how-it-works">How it works</a>
             <a href="#modes">Modes</a>
             <a href="#exports">Exports</a>
-            <a href="#install">Install</a>
           </nav>
         </div>
       </header>
