@@ -26,7 +26,7 @@ mkdir -p "$SKILL_DIR/remotion"
 cp "$SCRIPT_DIR/SKILL.md" "$SCRIPT_DIR/setup.sh" "$SCRIPT_DIR/requirements.txt" "$SKILL_DIR/"
 
 # Copy scripts
-for f in "$SCRIPT_DIR"/scripts/*.sh "$SCRIPT_DIR"/scripts/*.py; do
+for f in "$SCRIPT_DIR"/scripts/*.sh "$SCRIPT_DIR"/scripts/*.py "$SCRIPT_DIR"/scripts/*.mjs; do
     [ -f "$f" ] && cp "$f" "$SKILL_DIR/scripts/"
 done
 

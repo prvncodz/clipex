@@ -2,8 +2,8 @@
 /**
  * Bundle-once-render-many orchestrator for Clipex.
  *
- * Bundles the Remotion project once, opens a shared Chrome instance,
- * then renders each approved segment sequentially.
+ * Bundles the Remotion project once and renders each approved segment
+ * in sequential frame ranges sized to the available RAM.
  *
  * Usage:
  *   node render.mjs \
@@ -18,7 +18,9 @@
  * calculateMetadata (dynamic duration per segment).
  */
 import { bundle } from "@remotion/bundler";
-import { renderMedia, selectComposition, openBrowser } from "@remotion/renderer";
+import { renderMedia, selectComposition } from "@remotion/renderer";
+import { execFileSync } from "node:child_process";
+import { memoryBudget } from "../scripts/memory_budget.mjs";
 import path from "path";
 import fs from "fs";
 import http from "http";
@@ -34,6 +36,80 @@ function parseArgs() {
     parsed[key] = args[i + 1];
   }
   return parsed;
+}
+
+async function renderSegment({ composition, serveUrl, inputProps, clipPath, outputPath }) {
+  const budget = memoryBudget();
+  let chunkFrames = Math.max(1, Math.floor(composition.fps * budget.chunkSeconds));
+  let { threads, cacheMiB } = budget;
+  const workDir = fs.mkdtempSync(path.join(path.dirname(outputPath), ".render-"));
+  const parts = [];
+
+  console.log(JSON.stringify({ action: "render_budget", ...budget, chunkFrames }));
+
+  async function renderRange(start, end) {
+    const filename = `frames-${start}.mp4`;
+    try {
+      await renderMedia({
+        composition,
+        serveUrl,
+        inputProps,
+        codec: "h264",
+        crf: 18,
+        outputLocation: path.join(workDir, filename),
+        frameRange: [start, end],
+        muted: true,
+        concurrency: threads,
+        offthreadVideoThreads: threads,
+        offthreadVideoCacheSizeInBytes: cacheMiB * 1024 ** 2,
+        disallowParallelEncoding: threads <= 2,
+        ffmpegOverride: ({ args }) => [
+          "-filter_threads", String(threads),
+          "-threads:v", String(threads),
+          ...args.slice(0, -1),
+          "-threads:v", String(threads),
+          args.at(-1),
+        ],
+      });
+      parts.push(filename);
+      console.log(JSON.stringify({ action: "render_chunk", start, end, status: "complete" }));
+    } catch (error) {
+      const memoryFailure = /out of memory|cannot allocate memory|bad_alloc|sigkill|oom|target closed|page crashed/i.test(String(error));
+      if (!memoryFailure || (end === start && threads === 1 && cacheMiB === 32)) throw error;
+      threads = 1;
+      cacheMiB = 32;
+      chunkFrames = Math.min(chunkFrames, Math.ceil((end - start + 1) / 2));
+      console.log(JSON.stringify({ action: "render_chunk", start, end, status: "retrying", error: error.message }));
+      const middle = Math.floor((start + end) / 2);
+      await renderRange(start, middle);
+      if (middle < end) await renderRange(middle + 1, end);
+    }
+  }
+
+  try {
+    for (let start = 0; start < composition.durationInFrames;) {
+      const end = Math.min(start + chunkFrames, composition.durationInFrames) - 1;
+      await renderRange(start, end);
+      start = end + 1;
+    }
+
+    const manifest = path.join(workDir, "frames.ffconcat");
+    fs.writeFileSync(manifest, parts.map((part) => `file '${part}'\n`).join(""));
+    const joined = path.join(workDir, "joined.mp4");
+    // Use one continuous audio track so AAC padding cannot introduce gaps at joins.
+    execFileSync("ffmpeg", [
+      "-nostdin", "-v", "error",
+      "-f", "concat", "-safe", "1", "-i", manifest,
+      "-threads", "1", "-i", clipPath,
+      "-map", "0:v:0", "-map", "1:a:0?", "-c:v", "copy",
+      "-c:a", "aac", "-b:a", "192k", "-threads:a", "1",
+      "-t", String(composition.durationInFrames / composition.fps),
+      "-movflags", "+faststart", joined,
+    ], { stdio: "inherit" });
+    fs.renameSync(joined, outputPath);
+  } finally {
+    fs.rmSync(workDir, { recursive: true, force: true });
+  }
 }
 
 async function main() {
@@ -94,9 +170,6 @@ async function main() {
   const bundleTime = ((Date.now() - startBundle) / 1000).toFixed(1);
   console.log(JSON.stringify({ action: "bundle", status: "complete", time_sec: bundleTime }));
 
-  // Open shared browser instance
-  const browser = await openBrowser("chrome");
-
   const results = [];
 
   try {
@@ -109,6 +182,7 @@ async function main() {
 
       if (!fs.existsSync(clipPath)) {
         console.error(JSON.stringify({ error: `Clip not found: ${clipPath}` }));
+        results.push({ segment: segId, output: outputPath, status: "failed" });
         continue;
       }
 
@@ -187,18 +261,9 @@ async function main() {
             serveUrl,
             id: "ShortVideo",
             inputProps,
-            puppeteerInstance: browser,
           });
 
-          await renderMedia({
-            composition,
-            serveUrl,
-            codec: "h264",
-            crf: 18,
-            outputLocation: outputPath,
-            inputProps,
-            puppeteerInstance: browser,
-          });
+          await renderSegment({ composition, serveUrl, inputProps, clipPath, outputPath });
 
           const renderTime = ((Date.now() - startRender) / 1000).toFixed(1);
           const fileSizeMB = (fs.statSync(outputPath).size / 1024 / 1024).toFixed(1);
@@ -247,18 +312,18 @@ async function main() {
       }
     }
   } finally {
-    await browser.close({ silent: true });
     clipServer.close();
   }
 
   // Final summary
   console.log(JSON.stringify({
     action: "render_complete",
-    segments_rendered: results.length,
+    segments_rendered: results.filter(({ status }) => status === "complete").length,
     total_segments: segments.length,
     output_dir: outputDir,
     results,
   }));
+  if (results.some(({ status }) => status === "failed")) process.exitCode = 1;
 }
 
 main().catch((err) => {

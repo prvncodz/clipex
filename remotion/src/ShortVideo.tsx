@@ -22,7 +22,7 @@ export const ShortVideo: React.FC<ShortVideoProps> = ({
 }) => {
   if (gaming) {
     return <GamingVideo layout={gaming} clipSrc={clipSrc} sourceWidth={sourceWidth}
-      sourceHeight={sourceHeight} captions={captions} title={[hookLine1, hookLine2].filter(Boolean).join(" ")} />;
+      sourceHeight={sourceHeight} captions={captions} captionStyle={captionStyle} title={[hookLine1, hookLine2].filter(Boolean).join(" ")} />;
   }
 
   return (
@@ -41,7 +41,7 @@ export const ShortVideo: React.FC<ShortVideoProps> = ({
       />
 
       {/* Animated captions */}
-      <Captions captions={captions} style={captionStyle} podcast={podcast} />
+      <Captions captions={captions} style={captionStyle} placement={{ kind: podcast ? "podcast" : "full" }} />
 
       {podcast ? (
         <div style={{ position: "absolute", top: 0, left: 90, right: 90, height: podcastVideoTop,

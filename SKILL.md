@@ -1,7 +1,7 @@
 ---
 name: shorts
 description: >
-  Turn long videos into captioned vertical clips. Select highlights, transcribe with faster-whisper or OpenVINO, check captions against the source, and render with Remotion. Export YouTube Shorts and Instagram Reels by default, with TikTok on request. Use for shorts, short clips, shortform, reels, vertical clips, or highlights extracted from video.
+  Turn long videos into captioned vertical clips. Select highlights, transcribe with faster-whisper or OpenVINO, check captions against the source, and render with Remotion. Export YouTube Shorts and Instagram Reels by default, with TikTok and X (Twitter) on request. Use for shorts, short clips, shortform, reels, vertical clips, or highlights extracted from video.
 allowed-tools:
   - Bash
   - Read
@@ -165,11 +165,11 @@ Honor requested moments and timing. For automatic picks, rank candidates using t
 
 ### Step 6: SET EDITING OPTIONS
 
-For gaming, set the top-level `content_type` to `gaming`. For each segment, put a short, catchy title that reflects the clip's payoff in `hook_line1`. The title appears for the first two seconds. Then show timed subtitles in outlined white text with the active word in amber. Inspect full-resolution frames from that segment and add `gaming` with `gameplay` and `facecam` rectangles in original source pixels (`{ "x": ..., "y": ..., "w": ..., "h": ... }`). Measure the webcam panel bounds, excluding borders and overlays. Set `facecam` to null when absent. Choose gameplay bounds that keep the action visible after a centered portrait crop. Recheck the framing at setup and payoff.
+For gaming, set the top-level `content_type` to `gaming`. For each segment, put a short, catchy title that reflects the clip's payoff in `hook_line1`. The title appears for the first two seconds. Then show timed subtitles using the selected preset. Gameplay defaults to Bold. Inspect full-resolution frames from that segment and add `gaming` with `gameplay` and `facecam` rectangles in original source pixels (`{ "x": ..., "y": ..., "w": ..., "h": ... }`). Measure the webcam panel bounds, excluding borders and overlays. Set `facecam` to null when absent. Choose gameplay bounds that keep the action visible after a centered portrait crop. Recheck the framing at setup and payoff.
 
-For podcasts, set `content_type` to `podcast`. Write a short, catchy, accurate title for each clip in `hook_line1` and use `hook_line2` if the title needs a second line. Keep it readable directly above the centered video box, from the opening frame through the final frame. Default to Numeral with two- or three-word groups near the lower edge of the footage and a yellow active word. Use Rise for emotional or motivational delivery when it fits. For other formats, use the Caption Style Reference. Honor an explicitly requested style.
+For podcasts, set `content_type` to `podcast`. Write a short, catchy, accurate title for each clip in `hook_line1` and use `hook_line2` if the title needs a second line. Keep it readable directly above the centered video box, from the opening frame through the final frame. Default to Numeral near the lower edge of the footage, with an amber active word and rolling digits for amounts. Use Rise for emotional or motivational delivery when it fits. For other formats, use the Caption Style Reference. Honor an explicitly requested style.
 
-Default to YouTube Shorts and Instagram Reels (`youtube,instagram`). Treat “Reels” as Instagram and honor any explicit platform selection. Include TikTok only when requested, including when the user asks for all three. A YouTube source link identifies the input and leaves the export default in effect. Report selected timecodes, titles, styles and platforms briefly and continue. If the user asked to review the picks before rendering, present them here and apply their feedback.
+Default to YouTube Shorts and Instagram Reels (`youtube,instagram`). Treat “Reels” as Instagram and honor any explicit platform selection. Include TikTok only when requested, including when the user asks for all three. Include X only when explicitly requested and use `x` for either X or Twitter. A YouTube source link identifies the input and leaves the export default in effect. Report selected timecodes, titles, styles and platforms briefly and continue. If the user asked to review the picks before rendering, present them here and apply their feedback.
 
 Write approved segments to:
 
@@ -224,7 +224,14 @@ If a suggested boundary lands inside speech or leaves a long pause, check the so
 
 ### Step 8: PREPARE — Extract Clips + Compute Reframe
 
-For gaming and podcasts, extract each clip with accurate frame timing using `ffmpeg -y -ss START -i INPUT_FILE -t DURATION -map 0:v:0 -map '0:a:0?' -c:v libx264 -preset fast -crf 18 -c:a aac OUTPUT_CLIP`. Use end minus start for DURATION and the same numbered filenames as below. Accurate cuts keep podcast speech and captions aligned at the clip start.
+For gaming and podcasts, extract one clip at a time with accurate frame timing. Use end minus start for DURATION and the numbered filenames below. Accurate cuts keep podcast speech and captions aligned at the clip start.
+
+```bash
+threads=$(node "$SHORTS_ROOT/scripts/memory_budget.mjs")
+ffmpeg -y -threads "$threads" -ss START -i INPUT_FILE -t DURATION \
+    -map 0:v:0 -map '0:a:0?' -c:v libx264 -threads "$threads" \
+    -preset fast -crf 18 -c:a aac OUTPUT_CLIP
+```
 
 For other formats, extract each snapped segment via FFmpeg stream copy (near-instant, lossless).
 Use the snapped start/end times from `$SHORTS_TMP/snapped_segments.json`:
@@ -263,8 +270,8 @@ node "$SHORTS_ROOT/remotion/render.mjs" \
 The render script:
 
 1. Bundles the Remotion project once (~5-10s)
-2. Opens a shared Chrome instance
-3. Renders each segment sequentially (~15-30s each)
+2. Checks available RAM to choose a frame range, worker count, and decoder cache size
+3. Renders the ranges in order and joins them with one continuous audio track
 4. Outputs 1080x1920 MP4 files
 
 Report progress to user as each segment renders.
@@ -285,7 +292,8 @@ Platform encoding specs:
 - **YouTube Shorts**: H.264 High 4.2, 12 Mbps, AAC 192k
 - **TikTok**: H.264, CRF 18, -preset slow, AAC 128k
 - **Instagram Reels**: H.264 High 4.2, 4.5 Mbps maxrate 5000k, AAC 128k
-- **All**: Use `--platform all` when all three variants are explicitly requested
+- **X (Twitter)**: 720 × 1280 at 30 fps, H.264 High 4.1, AAC stereo 128k. Use `--platform x` or `--platform twitter`.
+- **All**: `--platform all` exports YouTube Shorts, TikTok, and Instagram Reels. To include X with those three, use `--platform youtube,tiktok,instagram,x`.
 
 With NVENC GPU: `h264_nvenc -preset p5 -tune hq` for 5-10x faster encoding.
 
@@ -321,14 +329,14 @@ For podcasts, check the rendered opening, middle, and closing frames for the tit
 
 | Style | Font | Look | Best for |
 | ------- | ------ | ------ | ---------- |
-| **bold** | Montserrat Bold | ALL CAPS, pop-in, yellow active word | Business, education, motivation |
+| **bold** | Montserrat Bold | Uppercase, warm yellow ink on a dark chip | Business, education, motivation |
 | **bounce** | Bangers | Bouncy scale, rotating bright colors | Entertainment, reactions, energy |
-| **clean** | Inter Bold | Minimal fade-in, white + shadow | Professional, calm, interviews |
-| **numeral** | Display digits | Rolling digits | Statistics, dates, prices and comparisons |
-| **rise** | Display lettering | Staggered letter lift | Storytelling, reveals and emphatic phrases |
+| **clean** | Inter Bold | Gentle lift and a mint underline | Professional, calm, interviews |
+| **numeral** | Montserrat Bold | Rolling digits in an amber-accented chip | Statistics, dates, prices and comparisons |
+| **rise** | Montserrat Bold | Lavender accent and staggered letter lift | Storytelling, reveals and emphatic phrases |
 | **studio** | Inter Bold | Sentence case, dark rounded background, amber active word | Podcasts and interviews |
 
-Load `references/caption-styles.md` for detailed visual specs and spring configs.
+Load `references/caption-styles.md` for preset and placement details.
 
 ## Configurable Parameters
 

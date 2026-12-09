@@ -27,6 +27,7 @@ fi
 LIMIT_YT=$((256 * 1024 * 1024))
 LIMIT_TT=$((287 * 1024 * 1024))
 LIMIT_IG=$((250 * 1024 * 1024))
+LIMIT_X=$((512 * 1024 * 1024))
 
 RESULTS=()
 TOTAL=0
@@ -44,11 +45,17 @@ for file in "$OUTPUT_DIR"/short_*.mp4; do
         ISSUES+=("File is not playable or corrupt")
     fi
 
-    # 2. Check video stream exists and resolution is 1080x1920
+    # 2. Check the platform's export resolution
+    expected_width=1080
+    expected_height=1920
+    if [[ "$basename" == *_x.mp4 ]]; then
+        expected_width=720
+        expected_height=1280
+    fi
     width=$(ffprobe -v quiet -select_streams v:0 -show_entries stream=width -of csv=p=0 "$file" 2>/dev/null | tr -d ',' || echo "0")
     height=$(ffprobe -v quiet -select_streams v:0 -show_entries stream=height -of csv=p=0 "$file" 2>/dev/null | tr -d ',' || echo "0")
-    if [ "$width" != "1080" ] || [ "$height" != "1920" ]; then
-        ISSUES+=("Resolution is ${width}x${height}, expected 1080x1920")
+    if [ "$width" != "$expected_width" ] || [ "$height" != "$expected_height" ]; then
+        ISSUES+=("Resolution is ${width}x${height}, expected ${expected_width}x${expected_height}")
     fi
 
     # 3. Check audio track exists
@@ -59,14 +66,16 @@ for file in "$OUTPUT_DIR"/short_*.mp4; do
 
     # 4. Check audio isn't silent (mean volume above -60 dB)
     if [ -n "$audio_codec" ]; then
-        mean_vol=$(ffmpeg -i "$file" -af "volumedetect" -f null /dev/null 2>&1 \
-            | grep "mean_volume:" | sed 's/.*mean_volume: //' | sed 's/ dB//' || echo "")
-        if [ -n "$mean_vol" ]; then
+        if audio_stats=$(ffmpeg -nostdin -threads 1 -filter_threads 1 -i "$file" \
+            -map 0:a:0 -af volumedetect -f null - 2>&1); then
+            mean_vol=$(sed -n 's/.*mean_volume: \(.*\) dB/\1/p' <<< "$audio_stats")
             # Compare as integer (bash can't do float comparison natively)
-            mean_int=$(printf "%.0f" "$mean_vol" 2>/dev/null || echo "-99")
+            mean_int=$(printf "%.0f" "${mean_vol:--99}")
             if [ "$mean_int" -le -60 ]; then
-                ISSUES+=("Audio appears silent (mean volume: ${mean_vol} dB)")
+                ISSUES+=("Audio appears silent (mean volume: ${mean_vol:-unavailable} dB)")
             fi
+        else
+            ISSUES+=("Audio could not be decoded")
         fi
     fi
 
@@ -87,6 +96,7 @@ for file in "$OUTPUT_DIR"/short_*.mp4; do
         *_yt.mp4) platform="youtube"; limit=$LIMIT_YT ;;
         *_tt.mp4) platform="tiktok"; limit=$LIMIT_TT ;;
         *_ig.mp4) platform="instagram"; limit=$LIMIT_IG ;;
+        *_x.mp4)  platform="x"; limit=$LIMIT_X ;;
     esac
 
     if [ "$limit" -gt 0 ] && [ "$file_size" -gt "$limit" ]; then

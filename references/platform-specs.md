@@ -86,6 +86,10 @@ ffmpeg -y -i input.mp4 \
     output_tt.mp4
 ```
 
+## X (Twitter)
+
+Request X explicitly with `--platform x` or `--platform twitter`. The `_x.mp4` export uses 720 × 1280 at 30 fps, H.264 High 4.1 at up to 5 Mbps, and AAC stereo at 128 kbps. The preset fits the standard web upload limits. [X Help Center](https://help.x.com/en/using-x/x-videos)
+
 ## Instagram Reels
 
 | Property | Value |

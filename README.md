@@ -71,9 +71,9 @@ To use a specific moment, include its start and end times, such as `04:22 to 05:
 
 Clipex transcribes the source with word timestamps and samples frames to choose a layout. For speech-led videos, the agent scores highlights by hook strength, standalone coherence, emotional intensity, value density, and payoff. It defaults to up to three distinct clips that score at least 60. For gameplay, the agent reviews sampled frames and audio cues, then checks the action, setup, and payoff before picking clips. See the [scoring rubric](references/scoring-rubric.md).
 
-Talking-head clips use a face-tracked crop. Screen recordings use a framed layout, and podcasts put the speaker in a wider window with space for a title. Gameplay can fill the vertical frame or place a webcam panel above the action. The gameplay layout uses its own opening title and white captions.
+Talking-head clips use a face-tracked crop. Screen recordings use a framed layout, and podcasts put the speaker in a wider window with space for a title. Gameplay can fill the vertical frame or place a webcam panel above the action. The gameplay layout shows an opening title before captions appear.
 
-The agent can choose Bold, Bounce, Clean, Numeral, Rise, or Studio for other layouts. Studio uses sentence case with an amber active word on a dark background. Podcasts default to Numeral and may use Rise for emotional or motivational clips. You can request a style in your prompt. See the [caption style reference](SKILL.md#caption-style-reference).
+The agent can choose Bold, Bounce, Clean, Numeral, Rise, or Studio for any layout. Studio uses sentence case with an amber active word on a dark background. Podcasts default to Numeral and may use Rise for emotional or motivational clips. You can request a style in your prompt. See the [caption style reference](SKILL.md#caption-style-reference).
 
 Clipex aligns speech cuts with word boundaries and nearby pauses. The gaming workflow preserves the selected visual timing. Remotion renders the chosen cuts at 1080 × 1920, and FFmpeg encodes them for the target platform. See the [full skill workflow](SKILL.md).
 
@@ -81,13 +81,14 @@ Clipex aligns speech cuts with word boundaries and nearby pauses. The gaming wor
 
 Clipex writes exports to `~/Videos/shorts` by default. If that directory already contains `short_*.mp4` files, the skill uses a fresh subdirectory and reports the final paths. You can also name a destination in your prompt.
 
-Clipex exports YouTube Shorts and Instagram Reels by default. Ask for TikTok if you want a TikTok export. The filename suffix identifies each variant.
+Clipex exports YouTube Shorts and Instagram Reels by default. Ask for TikTok or X (Twitter) to export to either platform. The filename suffix identifies each variant.
 
 | Platform | Example file |
 | --- | --- |
 | YouTube Shorts(default) | `short_01_yt.mp4` |
 | TikTok (need to specify) | `short_01_tt.mp4` |
 | Instagram Reels (default) | `short_01_ig.mp4` |
+| X (Twitter, on request) | `short_01_x.mp4` |
 
 The skill runs a validation pass that checks playback, dimensions, the audio track, codec, duration, and file size. It reports any failures with the output paths. See the [export script](scripts/export.sh) for the encoding settings.
 
