@@ -40,3 +40,10 @@ export const captionPresets: Record<CaptionStyleType, CaptionPreset> = {
     accent: "#ffc28b", treatment: "ink", panel: true, lift: 9, scaleFrom: 0.99,
   },
 };
+
+export const podcastNumeralPreset: CaptionPreset = {
+  ...captionPresets.numeral,
+  size: 64,
+  lift: 6,
+  scaleFrom: 1,
+};

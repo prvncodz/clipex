@@ -2,7 +2,7 @@ import { Fragment, useMemo } from "react";
 import { Easing, interpolate, interpolateColors, useCurrentFrame, useVideoConfig } from "remotion";
 import type { Caption, CaptionStyleType } from "../types";
 import { buildCaptionPages } from "../styles/captionPages";
-import { captionPresets } from "../styles/captionPresets";
+import { captionPresets, podcastNumeralPreset } from "../styles/captionPresets";
 import { podcastVideoHeight, podcastVideoTop } from "../styles/podcastLayout";
 import { NumeralWord, RisingWord } from "./EmphasisCaptions";
 
@@ -52,7 +52,8 @@ function fitFontSize(labels: string[], width: number, preferred: number) {
 export function Captions({ captions, style, placement }: CaptionsProps) {
   const { fps, height, width } = useVideoConfig();
   const now = useCurrentFrame() * 1000 / fps;
-  const preset = captionPresets[style] ?? captionPresets.bold;
+  const podcastNumeral = placement.kind === "podcast" && style === "numeral";
+  const preset = podcastNumeral ? podcastNumeralPreset : captionPresets[style] ?? captionPresets.bold;
   const pages = useMemo(() => buildCaptionPages(captions, preset.phrase), [captions, preset]);
   const pageIndex = pages.findIndex(page => page.startMs <= now && now < page.endMs);
   if (pageIndex === -1) return null;
@@ -98,7 +99,7 @@ export function Captions({ captions, style, placement }: CaptionsProps) {
           boxShadow: "inset 0 0 0 1px rgba(255,231,211,0.2), 0 8px 28px rgba(0,0,0,0.28)",
         } : undefined),
       }} dir="auto">
-        {!preset.panel && <span aria-hidden="true" style={{
+        {!preset.panel && !podcastNumeral && <span aria-hidden="true" style={{
           position: "absolute", inset: "-42% -11%", zIndex: -1,
           background: "radial-gradient(ellipse at center, rgba(8,7,12,0.71) 0%, rgba(8,7,12,0.42) 42%, transparent 71%)",
         }} />}
@@ -109,7 +110,7 @@ export function Captions({ captions, style, placement }: CaptionsProps) {
           const riseTime = Math.min(88, Math.max(32, (release - word.startMs) * 0.36));
           const gain = age < 0 ? 0 : interpolate(age + 20, [0, riseTime], [0, 1], { easing: easeOut, ...clamp })
             * interpolate(now, [release, release + 78], [1, 0], { easing: easeIn, ...clamp });
-          const chip = preset.treatment === "chip" || (style === "numeral" && word === emphasis);
+          const chip = preset.treatment === "chip" || (style === "numeral" && word === emphasis && !podcastNumeral);
           const underline = preset.treatment === "underline";
           const label = labels[index];
           const rollTime = Math.min(250, Math.max(100, (word.endMs - word.startMs) * 0.7));
@@ -120,7 +121,8 @@ export function Captions({ captions, style, placement }: CaptionsProps) {
               <span style={{
                 display: "inline-block", maxWidth: "100%", position: "relative", isolation: "isolate",
                 color: interpolateColors(gain, [0, 1], [paper, accent]),
-                WebkitTextStroke: preset.panel ? undefined : "0.085em rgba(8,7,12,0.74)",
+                WebkitTextStroke: preset.panel ? undefined :
+                  podcastNumeral ? "0.065em rgba(8,7,12,0.92)" : "0.085em rgba(8,7,12,0.74)",
                 paintOrder: "stroke fill",
                 textShadow: preset.panel ? undefined : "0 0.07em 0.2em rgba(0,0,0,0.65)",
               }}>

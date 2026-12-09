@@ -73,7 +73,7 @@ Clipex transcribes the source with word timestamps and samples frames to choose 
 
 Talking-head clips use a face-tracked crop. Screen recordings use a framed layout, and podcasts put the speaker in a wider window with space for a title. Gameplay can fill the vertical frame or place a webcam panel above the action. The gameplay layout shows an opening title before captions appear.
 
-The agent can choose Bold, Bounce, Clean, Numeral, Rise, or Studio for any layout. Studio uses sentence case with an amber active word on a dark background. Podcasts default to Numeral and may use Rise for emotional or motivational clips. You can request a style in your prompt. See the [caption style reference](SKILL.md#caption-style-reference).
+The agent can choose Bold, Bounce, Clean, Numeral, Rise, or Studio for any layout. For podcasts, it chooses a style for each clip based on the delivery, emphasis, and readability. Podcast Numeral uses white Montserrat, a subtle dark outline, amber emphasis on the active word, and rolling digits for amounts. Its captions are pill-free. You can request a style in your prompt. See the [caption style reference](SKILL.md#caption-style-reference).
 
 Clipex aligns speech cuts with word boundaries and nearby pauses. The gaming workflow preserves the selected visual timing. Remotion renders the chosen cuts at 1080 × 1920, and FFmpeg encodes them for the target platform. See the [full skill workflow](SKILL.md).
 
