@@ -1,7 +1,7 @@
 import { open } from 'node:fs/promises'
 import { pipeline } from 'node:stream/promises'
 
-const archivePath = '/home/prvn/Downloads/clipex-main.zip'
+const archivePath = new URL('./private/clipex-main.zip', import.meta.url)
 
 function isProfilePost(value) {
   const url = URL.parse(value ?? '')
