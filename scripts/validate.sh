@@ -19,7 +19,7 @@ if [ -z "$OUTPUT_DIR" ]; then
 fi
 
 if [ ! -d "$OUTPUT_DIR" ]; then
-    echo "{\"pass\":false,\"error\":\"Output directory not found: $OUTPUT_DIR\"}"
+    jq -cn --arg error "Output directory not found: $OUTPUT_DIR" '{pass: false, error: $error}'
     exit 1
 fi
 
@@ -88,7 +88,8 @@ for file in "$OUTPUT_DIR"/short_*.mp4; do
 
     # 6. Check file size against platform limit
     file_size=$(stat -c%s "$file" 2>/dev/null || stat -f%z "$file" 2>/dev/null || echo "0")
-    size_mb=$(echo "scale=1; $file_size / 1048576" | bc)
+    size_tenths=$((file_size * 10 / 1048576))
+    size_mb="$((size_tenths / 10)).$((size_tenths % 10))"
 
     platform="unknown"
     limit=0
@@ -110,15 +111,19 @@ for file in "$OUTPUT_DIR"/short_*.mp4; do
         ISSUES+=("Video codec is ${video_codec}, expected h264")
     fi
 
-    # Build result for this file
+    file_pass=true
+    issues_json='[]'
     if [ ${#ISSUES[@]} -eq 0 ]; then
         PASSED=$((PASSED + 1))
-        RESULTS+=("{\"file\":\"$basename\",\"platform\":\"$platform\",\"pass\":true,\"duration\":\"${dur_int}s\",\"size_mb\":$size_mb,\"issues\":[]}")
     else
         FAILED=$((FAILED + 1))
-        issues_json=$(printf '"%s",' "${ISSUES[@]}" | sed 's/,$//')
-        RESULTS+=("{\"file\":\"$basename\",\"platform\":\"$platform\",\"pass\":false,\"duration\":\"${dur_int}s\",\"size_mb\":$size_mb,\"issues\":[$issues_json]}")
+        file_pass=false
+        issues_json=$(jq -cn '$ARGS.positional' --args "${ISSUES[@]}")
     fi
+    RESULTS+=("$(jq -cn --arg file "$basename" --arg platform "$platform" \
+        --arg duration "${dur_int}s" --argjson size_mb "$size_mb" \
+        --argjson pass "$file_pass" --argjson issues "$issues_json" \
+        '{$file, $platform, $duration, $size_mb, $pass, $issues}')")
 done
 
 if [ $TOTAL -eq 0 ]; then
@@ -127,7 +132,7 @@ if [ $TOTAL -eq 0 ]; then
 fi
 
 # Build JSON output
-RESULTS_JSON=$(printf '%s\n' "${RESULTS[@]}" | paste -sd ',' | sed 's/^/[/' | sed 's/$/]/')
+RESULTS_JSON=$(printf '%s\n' "${RESULTS[@]}" | jq -cs .)
 ALL_PASS="false"
 [ $FAILED -eq 0 ] && ALL_PASS="true"
 
@@ -141,3 +146,5 @@ cat <<EOF
   "files": $RESULTS_JSON
 }
 EOF
+
+[ "$ALL_PASS" = true ]

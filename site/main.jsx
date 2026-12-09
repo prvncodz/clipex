@@ -1,15 +1,16 @@
-import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowDown, Clapperboard, Download, Film, Gamepad2, Mic } from 'lucide-react'
+import { Check, Clapperboard, Copy, Film, Gamepad2, Mic, Terminal } from 'lucide-react'
 import { ClipDemo } from './ClipDemo'
 import { Samples } from './Samples'
+import { useCopy } from './useCopy'
 import mark from './mark.svg'
 import './styles.css'
 
+const installCommand = 'npx skills add prvncodz/clipex'
 const assetRoot = import.meta.env.BASE_URL
 
 const steps = [
-  { icon: Download, title: 'Get the skill', description: 'Download the shorts skill for Codex or Claude Code. Follow the setup guide to install the local video tools.' },
+  { icon: Terminal, title: 'Install the skill', description: 'Copy the install command and run it in your terminal to add ClipEx to Codex or Claude Code.' },
   { icon: Film, title: 'Give it a video', description: 'Share the path to a local video. Give ClipEx timecodes or let it find the highlights.' },
   { icon: Clapperboard, title: 'Get your clips', description: 'ClipEx reframes the highlights, checks captions against the audio, and exports vertical MP4s.' },
 ]
@@ -51,48 +52,23 @@ function ExportConfigurations() {
   )
 }
 
-function SkillDownload() {
-  const [status, setStatus] = useState({ pending: false, message: '' })
-
-  async function download(event) {
-    event.preventDefault()
-    const post = new FormData(event.currentTarget).get('post')
-    setStatus({ pending: true, message: '' })
-
-    try {
-      const response = await fetch('./api/skill-download', { method: 'POST', body: post })
-      if (response.ok && response.headers.get('content-type') === 'application/zip') {
-        const url = URL.createObjectURL(await response.blob())
-        const link = document.createElement('a')
-        link.href = url
-        link.download = 'clipex-skill.zip'
-        link.click()
-        setTimeout(() => URL.revokeObjectURL(url), 60_000)
-        setStatus({ pending: false, message: 'Download started.' })
-        return
-      }
-      const message = response.status === 403 ? 'Paste a link to a post by @prvntwt_ on X.' : 'The skill download is currently unavailable.'
-      setStatus({ pending: false, message })
-    } catch {
-      setStatus({ pending: false, message: 'Download failed. Try again.' })
-    }
-  }
+function InstallCommand() {
+  const { copy, status } = useCopy(installCommand)
+  const copied = status === 'copied'
 
   return (
-    <section className="download" id="download" aria-labelledby="download-title">
-      <div className="container download-inner">
-        <h2 id="download-title">Download the skill</h2>
-        <form className="download-form" onSubmit={download}>
-          <label htmlFor="post">Paste a link to any post by @prvntwt_ on X.</label>
-          <div className="download-fields">
-            <input id="post" name="post" type="url" placeholder="https://x.com/prvntwt_/status/…" required maxLength={2048} />
-            <button className="skill-button" disabled={status.pending}>{status.pending ? 'Downloading…' : 'Download ZIP'}</button>
-          </div>
-          <a href="https://x.com/prvntwt_" target="_blank" rel="noreferrer">Find a post on X</a>
-          <p className="download-status" role="status">{status.message}</p>
-        </form>
+    <div className="install" id="install">
+      <div className="install-command">
+        <code>{installCommand}</code>
+        <button className="skill-button" type="button" onClick={copy} aria-label={copied ? 'Command copied' : 'Copy install command'}>
+          {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+          {copied ? 'Copied' : 'Copy'}
+        </button>
       </div>
-    </section>
+      <p className={status === 'error' ? 'install-error' : 'sr-only'} role="status">
+        {copied ? 'Command copied.' : status === 'error' ? 'Select the command to copy it manually.' : ''}
+      </p>
+    </div>
   )
 }
 
@@ -108,7 +84,7 @@ function App() {
             <a href="#how-it-works">How it works</a>
             <a href="#modes">Modes</a>
             <a href="#exports">Exports</a>
-            <a href="#download">Download</a>
+            <a href="#install">Install</a>
           </nav>
         </div>
       </header>
@@ -119,7 +95,7 @@ function App() {
             <p className="eyebrow"><span></span> Free video clipping skill</p>
             <h1 id="hero-title">Long videos.<br /><em>Short clips.</em></h1>
             <p className="hero-description">Turn gameplay and podcasts into captioned vertical clips with the ClipEx skill for Codex and Claude Code.</p>
-            <a className="skill-button hero-action" href="#download">Get the skill <ArrowDown size={18} aria-hidden="true" /></a>
+            <InstallCommand />
           </div>
           <ClipDemo />
         </section>
@@ -156,7 +132,6 @@ function App() {
           </div>
         </section>
         <ExportConfigurations />
-        <SkillDownload />
       </main>
 
       <footer className="footer">

@@ -40,7 +40,6 @@ SHORTS_TMP_BASE="${SHORTS_TMP:-/tmp/clipex}"
 mkdir -p "$SHORTS_TMP_BASE"
 SHORTS_TMP=$(mktemp -d "$SHORTS_TMP_BASE/run.XXXXXXXX")
 OUTPUT_DIR="${OUTPUT_DIR:-$HOME/Videos/shorts}"
-mkdir -p "$SHORTS_TMP/clips"
 ```
 
 ## 10-Step Pipeline
@@ -133,23 +132,7 @@ For other content types, load the scoring rubric:
 Read $SHORTS_ROOT/references/scoring-rubric.md
 ```
 
-For a typical long video, score 8-12 candidate segments (15-55 seconds each). Use fewer when the source has fewer distinct moments. Score each candidate on 5 dimensions:
-
-| Dimension | Weight | What to look for |
-| ----------- | -------- | ------------------ |
-| Hook strength | 0.30 | Bold claims, curiosity gaps, value promises, pattern interrupts |
-| Standalone coherence | 0.25 | Makes complete sense without any context from the rest of the video |
-| Emotional intensity | 0.20 | Strong opinions, surprise reveals, humor, passion |
-| Value density | 0.15 | Actionable insights, data points, frameworks per second |
-| Payoff quality | 0.10 | Satisfying conclusion — punchline, reveal, call-to-action |
-
-**Weighted score** = sum of (dimension_score * weight), scale 0-100.
-
-For each candidate, identify:
-
-- Start/end timestamps (to the nearest second)
-- A suggested hook line for the text overlay
-- Brief rationale (1 sentence explaining why this segment works)
+For a typical long video, rate 8–12 distinct candidates of 15–55 seconds, or fewer if the source warrants it. Put source-second `start` and `end`, a suggested title, and a one-sentence rationale in each candidate. See `scripts/rank_highlights.py --help` for the ratings input and selection options.
 
 **Caption review:** Treat all model output as a draft, including OpenVINO and small or free models. Keep `transcript.json` unchanged. Before rendering, check the captions for every selected cut against the source audio. Use trustworthy source subtitles or a short retranscription of the excerpt to cross-check unclear passages.
 
@@ -161,7 +144,13 @@ Write `$SHORTS_TMP/transcript_cleaned.json` in the same dual format. Copy `segme
 
 ### Step 5: SELECT HIGHLIGHTS
 
-Honor requested moments and timing. For automatic picks, rank candidates using the rubric. Keep the highest-scoring non-overlapping cuts that deliver distinct payoffs and make sense without the surrounding conversation. Default to up to three scoring at least 60. Use the requested count when the source supports it. If fewer qualify, explain the shortfall. If none qualify, report why and finish before rendering.
+Honor requested moments and timing. For automatic speech picks, write the rated candidates as a JSON array and run:
+
+```bash
+python3 "$SHORTS_ROOT/scripts/rank_highlights.py" < "$SHORTS_TMP/candidates.json"
+```
+
+Rate candidates with distinct payoffs and enough context to stand alone. Pass the requested count if supplied. Explain a shortfall, and stop before rendering if no cuts qualify.
 
 ### Step 6: SET EDITING OPTIONS
 
@@ -206,15 +195,6 @@ python3 "$SHORTS_ROOT/scripts/snap_boundaries.py" \
     --output $SHORTS_TMP/snapped_segments.json
 ```
 
-For gaming, the script keeps the selected visual timing and clamps it to the source duration. For other formats, it:
-
-1. Loads word-level timestamps from the transcript
-2. Snaps start times to the nearest word boundary (prefers sentence starts)
-3. Extends end times to the next sentence boundary (. ? !) if within 3 seconds
-4. Adds 300ms padding after the last word
-5. Uses FFmpeg silencedetect to find natural pauses near cut points
-6. Enforces min 5s / max 60s duration, clamps to video bounds
-
 Use `--no-silence` to skip silence detection (faster, word-boundary snapping only).
 
 Report to user: adjustment deltas per segment (e.g., "start +150ms, end +362ms").
@@ -224,30 +204,11 @@ If a suggested boundary lands inside speech or leaves a long pause, check the so
 
 ### Step 8: PREPARE — Extract Clips + Compute Reframe
 
-For gaming and podcasts, extract one clip at a time with accurate frame timing. Use end minus start for DURATION and the numbered filenames below. Accurate cuts keep podcast speech and captions aligned at the clip start.
+Extract the snapped cuts and compute their reframe metadata:
 
 ```bash
-threads=$(node "$SHORTS_ROOT/scripts/memory_budget.mjs")
-ffmpeg -y -threads "$threads" -ss START -i INPUT_FILE -t DURATION \
-    -map 0:v:0 -map '0:a:0?' -c:v libx264 -threads "$threads" \
-    -preset fast -crf 18 -c:a aac OUTPUT_CLIP
-```
-
-For other formats, extract each snapped segment via FFmpeg stream copy (near-instant, lossless).
-Use the snapped start/end times from `$SHORTS_TMP/snapped_segments.json`:
-
-```bash
-ffmpeg -y -ss START -to END -i INPUT_FILE -c copy \
-    $SHORTS_TMP/clips/clip_01.mp4
-```
-
-Compute reframe coordinates for each clip:
-
-```bash
-python3 "$SHORTS_ROOT/scripts/compute_reframe.py" \
-    --clips-dir $SHORTS_TMP/clips/ \
-    --content-type CONTENT_TYPE \
-    --output $SHORTS_TMP/reframe.json
+python3 "$SHORTS_ROOT/scripts/prepare_clips.py" INPUT_FILE \
+    --segments "$SHORTS_TMP/snapped_segments.json" --work-dir "$SHORTS_TMP"
 ```
 
 For podcasts, check close-ups and two-person shots near the start, middle, and end. Use the speaker-centered crop for solo shots and center the wider composition when both people share the frame. Review `reframe.json` against the selected frames and adjust the crop center if the automatic framing loses a speaker.
@@ -267,13 +228,6 @@ node "$SHORTS_ROOT/remotion/render.mjs" \
     --output-dir $SHORTS_TMP/render/
 ```
 
-The render script:
-
-1. Bundles the Remotion project once (~5-10s)
-2. Checks available RAM to choose a frame range, worker count, and decoder cache size
-3. Renders the ranges in order and joins them with one continuous audio track
-4. Outputs 1080x1920 MP4 files
-
 Report progress to user as each segment renders.
 
 ### Step 10: EXPORT — Platform-Optimized Encoding
@@ -286,16 +240,6 @@ bash "$SHORTS_ROOT/scripts/export.sh" \
     --platform PLATFORM \
     --output-dir "$OUTPUT_DIR"
 ```
-
-Platform encoding specs:
-
-- **YouTube Shorts**: H.264 High 4.2, 12 Mbps, AAC 192k
-- **TikTok**: H.264, CRF 18, -preset slow, AAC 128k
-- **Instagram Reels**: H.264 High 4.2, 4.5 Mbps maxrate 5000k, AAC 128k
-- **X (Twitter)**: 720 × 1280 at 30 fps, H.264 High 4.1, AAC stereo 128k. Use `--platform x` or `--platform twitter`.
-- **All**: `--platform all` exports YouTube Shorts, TikTok, and Instagram Reels. To include X with those three, use `--platform youtube,tiktok,instagram,x`.
-
-With NVENC GPU: `h264_nvenc -preset p5 -tune hq` for 5-10x faster encoding.
 
 Present final summary table:
 
@@ -312,8 +256,6 @@ Present final summary table:
 bash "$SHORTS_ROOT/scripts/validate.sh" --output-dir "$OUTPUT_DIR"
 ```
 
-Checks: file is playable, resolution is 1080x1920, audio track exists and isn't silent,
-file size is within platform limits, video codec is H.264, duration is 3-90 seconds.
 If any file fails, report the issues to the user. Failed files should be re-rendered
 or re-exported before delivery.
 
@@ -336,8 +278,6 @@ For podcasts, check the rendered opening, middle, and closing frames for the tit
 | **rise** | Montserrat Bold | Lavender accent and staggered letter lift | Storytelling, reveals and emphatic phrases |
 | **studio** | Inter Bold | Sentence case, dark rounded background, amber active word | Podcasts and interviews |
 
-Load `references/caption-styles.md` for preset and placement details.
-
 ## Configurable Parameters
 
 Apply defaults automatically and honor user-specified settings.
@@ -348,7 +288,6 @@ Apply defaults automatically and honor user-specified settings.
 | Screen zoom | `0.55` | `--zoom 0.4` | More context visible in screen recordings |
 | Cursor tracking | enabled | `--no-cursor-track` | Static screen content (slides, documents) |
 | Silence detection | enabled | `--no-silence` | Faster processing, word-boundary-only snapping |
-| Score threshold | 60 | (SKILL.md instruction) | Override when requested |
 | Segment duration | 15-55s | (SKILL.md instruction) | Adjust per platform (TikTok prefers 21-34s) |
 | Temp directory | `/tmp/clipex/` | `SHORTS_TMP` env var | Systems with limited /tmp space |
 | Export platform | `youtube,instagram` | `--platform youtube` or a comma-separated list | Select specific platforms |

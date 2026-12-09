@@ -1,16 +1,10 @@
 import { fileURLToPath } from 'node:url'
-import { defineConfig, loadEnv, searchForWorkspaceRoot } from 'vite'
+import { defineConfig, searchForWorkspaceRoot } from 'vite'
 import react from '@vitejs/plugin-react'
-import { skillDownload } from './download.js'
 
-export default defineConfig(({ mode }) => ({
+export default defineConfig({
   base: './',
-  plugins: [react(), {
-    name: 'skill-download',
-    configureServer(server) {
-      server.middlewares.use(skillDownload(loadEnv(mode, server.config.root, 'SKILL_')))
-    },
-  }],
+  plugins: [react()],
   server: {
     fs: {
       deny: ['.env', '.env.*', '*.{crt,pem,zip}', '**/.git/**'],
@@ -20,4 +14,4 @@ export default defineConfig(({ mode }) => ({
       ],
     },
   },
-}))
+})

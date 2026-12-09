@@ -63,8 +63,12 @@ h1 em { color: var(--accent); font-weight: 400; }
 }
 .skill-button:hover { background: #e8ffb7; transform: translateY(-2px); }
 .skill-button:active { transform: translateY(0); }
-.skill-button:disabled { cursor: wait; opacity: .7; }
-.hero-action { margin-top: 30px; min-height: 54px; padding-inline: 21px; font-size: 16px; }
+.install { margin-top: 30px; max-width: 450px; }
+.install-command { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 6px 6px 14px; border-radius: 9px; background: #23382f; color: var(--paper); }
+.install-command code { font: 500 13px/1.55 var(--mono); overflow-wrap: anywhere; }
+.install-command .skill-button { min-height: 44px; padding-inline: 12px; gap: 6px; }
+.install-command .skill-button:focus-visible { outline-color: var(--lime); }
+.install-error { color: var(--muted); margin-top: 8px; font-size: 14px; }
 
 .workflow { padding-block: 62px 70px; background: var(--surface); border-block: 1px solid var(--line); }
 h2 { font: 400 clamp(52px, 6vw, 76px)/.96 var(--display); letter-spacing: -.027em; }
@@ -97,17 +101,6 @@ h2 { font: 400 clamp(52px, 6vw, 76px)/.96 var(--display); letter-spacing: -.027e
 .export-grid p { color: var(--muted); line-height: 1.55; }
 .export-grid code, .export-note code { color: var(--accent); font: 500 13px var(--mono); overflow-wrap: anywhere; }
 .export-grid article > code:first-of-type { display: inline-block; margin-top: 13px; }
-.download { background: #23382f; color: var(--paper); padding-block: clamp(56px, 8vw, 110px); }
-.download-inner { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); align-items: start; gap: 32px; }
-.download-form { width: 100%; max-width: 590px; }
-.download-form label, .download-form p { color: #e0eadf; line-height: 1.55; }
-.download :focus-visible { outline-color: var(--lime); }
-.download-fields { display: flex; flex-wrap: wrap; gap: 9px; margin-block: 9px; }
-.download-fields input {
-  flex: 1 1 240px; min-width: 0; min-height: 46px; padding: 0 12px;
-  border: 1px solid #9b91a4; border-radius: 7px; background: #fcfbf7; color: var(--ink); font: inherit;
-}
-.download-form .download-status { min-height: 1.55em; margin: 8px 0 0; }
 
 .footer { border-top: 1px solid var(--line); padding-block: 27px; }
 .footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 21px; }
@@ -135,7 +128,6 @@ h2 { font: 400 clamp(52px, 6vw, 76px)/.96 var(--display); letter-spacing: -.027e
   .hero-description { margin-top: 19px; }
   .workflow, .modes { padding-block: 52px; }
   .steps { gap: 18px; }
-  .download-inner { grid-template-columns: 1fr; gap: 20px; }
 }
 
 @media (max-width: 560px) {
@@ -145,7 +137,7 @@ h2 { font: 400 clamp(52px, 6vw, 76px)/.96 var(--display); letter-spacing: -.027e
   nav a { font-size: 13px; }
   .hero { min-height: calc(100svh - 98px); gap: 22px; padding-block: 28px 22px; }
   .hero h1 { font-size: clamp(56px, 16.4vw, 76px); }
-  .hero-action { margin-top: 20px; }
+  .install { margin-top: 20px; }
   .hero-description { font-size: 17px; }
   .steps, .modes-grid, .export-grid { grid-template-columns: 1fr; }
   .steps { margin-top: 27px; }
@@ -156,7 +148,6 @@ h2 { font: 400 clamp(52px, 6vw, 76px)/.96 var(--display); letter-spacing: -.027e
   .mode-image { height: 195px; }
   .export-grid article:nth-child(even) { border-left: 0; }
   .export-grid article + article { border-top: 1px solid var(--line); }
-  .download-fields input, .download-fields button { flex: 1 1 100%; }
 }
 @media (max-width: 365px) {
   .footer-inner { align-items: flex-start; flex-direction: column; }
