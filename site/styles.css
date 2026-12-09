@@ -29,12 +29,19 @@ button { font: inherit; }
 .skip-link:focus { position: absolute; top: 8px; left: 8px; z-index: 5; padding: 10px; background: white; }
 
 .site-header { border-bottom: 1px solid var(--line); }
-.header-inner { min-height: 74px; display: flex; justify-content: space-between; align-items: center; gap: 24px; }
+.header-inner { min-height: 74px; display: flex; align-items: center; gap: 24px; }
+.header-inner nav { margin-inline-start: auto; }
 .brand { display: inline-flex; width: fit-content; gap: 10px; align-items: center; color: var(--ink); font-size: 23px; font-weight: 800; letter-spacing: -.065em; text-decoration: none; }
 .brand img { flex: none; }
 nav { display: flex; flex-wrap: wrap; column-gap: clamp(14px, 2.3vw, 32px); }
 nav a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 650; text-decoration: none; }
 nav a:hover { color: var(--accent); text-decoration: underline; }
+.github-link {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding-inline: 12px; border: 1px solid var(--line); border-radius: 7px;
+  font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap;
+}
+.github-link:hover { background: var(--surface); border-color: var(--accent); }
 
 .hero {
   display: grid;
@@ -132,8 +139,8 @@ h2 { font: 400 clamp(52px, 6vw, 76px)/.96 var(--display); letter-spacing: -.027e
 
 @media (max-width: 560px) {
   .container { width: calc(100% - 32px); }
-  .header-inner { flex-direction: column; align-items: flex-start; gap: 2px; padding-block: 11px 4px; }
-  nav { column-gap: 14px; }
+  .header-inner { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding-block: 11px 4px; }
+  .header-inner nav { grid-row: 2; grid-column: 1 / -1; margin-inline-start: 0; column-gap: 14px; }
   nav a { font-size: 13px; }
   .hero { min-height: calc(100svh - 98px); gap: 22px; padding-block: 28px 22px; }
   .hero h1 { font-size: clamp(56px, 16.4vw, 76px); }

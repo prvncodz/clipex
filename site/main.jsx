@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client'
-import { Check, Clapperboard, Copy, Film, Gamepad2, Mic, Terminal } from 'lucide-react'
+import { Check, Clapperboard, Copy, Film, Gamepad2, Github, Mic, Terminal } from 'lucide-react'
 import { ClipDemo } from './ClipDemo'
 import { Samples } from './Samples'
 import { useCopy } from './useCopy'
@@ -85,6 +85,10 @@ function App() {
             <a href="#modes">Modes</a>
             <a href="#exports">Exports</a>
           </nav>
+          <a className="github-link" href="https://github.com/prvncodz/clipex">
+            <Github size={17} aria-hidden="true" />
+            Star on GitHub
+          </a>
         </div>
       </header>
 
